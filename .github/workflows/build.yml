@@ -7,28 +7,44 @@ on:
 
 jobs:
   build:
-    runs-on: macos-14
-    timeout-minutes: 30
+    runs-on: macos-15
+    timeout-minutes: 40
 
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Locate project
+        id: locate
+        run: |
+          if [ -f "$GITHUB_WORKSPACE/project.yml" ]; then
+            echo "dir=$GITHUB_WORKSPACE" >> "$GITHUB_OUTPUT"
+          elif [ -f "$GITHUB_WORKSPACE/Lumen-Sideload/project.yml" ]; then
+            echo "dir=$GITHUB_WORKSPACE/Lumen-Sideload" >> "$GITHUB_OUTPUT"
+          else
+            echo "::error::project.yml not found"
+            find "$GITHUB_WORKSPACE" -maxdepth 3 -name "project.yml"
+            exit 1
+          fi
+
       - name: Show Xcode version
+        working-directory: ${{ steps.locate.outputs.dir }}
         run: xcodebuild -version
 
       - name: Install XcodeGen
         run: brew install xcodegen
 
       - name: Generate Xcode project
+        working-directory: ${{ steps.locate.outputs.dir }}
         run: xcodegen generate
 
       - name: Build unsigned IPA
+        working-directory: ${{ steps.locate.outputs.dir }}
         run: bash scripts/build-unsigned-ipa.sh
 
       - name: Upload IPA
         uses: actions/upload-artifact@v4
         with:
           name: Lumen-unsigned-ipa
-          path: build/out/*.ipa
+          path: ${{ steps.locate.outputs.dir }}/build/out/*.ipa
           if-no-files-found: error
