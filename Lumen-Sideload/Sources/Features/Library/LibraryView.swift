@@ -72,7 +72,6 @@ struct LibraryView: View {
                 IPADetailView(item: item)
                     .presentationDetents([.medium, .large])
                     .presentationDragIndicator(.visible)
-                    .presentationCornerRadius(30)
             }
             .alert("出错了", isPresented: Binding(
                 get: { library.errorMessage != nil },
